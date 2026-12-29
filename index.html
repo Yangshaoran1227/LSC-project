@@ -7,10 +7,12 @@
 <meta name="description" content="RR512-Exact estimates a rigid pose from tentative 3D correspondences. Explore its seed selection, CUDA implementation and results on six benchmark splits.">
 <link rel="stylesheet" href="style.css">
 <script defer src="project.js"></script>
+<script defer src="red-kitchen.js"></script>
+<script defer src="viewer.js"></script>
 </head>
 <body>
 <header><a class="brand" href="#top"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><path d="M18 4 3 31h30Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="5" r="5"/><circle cx="5" cy="30" r="5"/><circle cx="32" cy="30" r="5"/><circle cx="25" cy="18" r="5" fill="coral"/></svg>RR512-Exact</a>
-<nav><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#run">Run</a></nav></header>
+<nav><a href="#viewer">3D replay</a><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#run">Run</a></nav></header>
 <main id="top">
 <section class="hero">
 <div><div class="label">3D registration &nbsp; / &nbsp; C++ &amp; CUDA</div>
@@ -31,6 +33,25 @@
 <article><strong>32</strong><h3>Pose verification</h3>Refine transforms at two scales, rank and deduplicate them, then verify up to 32 poses using geometry from the matched endpoints.</article>
 </div>
 <aside><code>C₂[A, :] = C[A, :] ⊙ (C[A, :] C)</code><p>For N matches and M ≤ 512 proposals, the main graph product costs O(MN²) instead of O(N³). Storage remains O(N²). A center missed during proposal cannot return in the reranking step.</p></aside>
+</section>
+<section id="viewer">
+<div class="label">3D replay / RR512-Exact</div>
+<h2>Compare the estimated pose with ground truth</h2>
+<p id="case">Choose a local RR512-Exact replay to compare the initial pose, estimate and ground truth. Your file stays in this browser.</p>
+<div class="stage">
+<div class="bar" role="group" aria-label="Source pose">
+<button data-mode="before">Before</button><button data-mode="estimate">After</button><button data-mode="truth">Ground Truth</button>
+</div>
+<canvas id="cloud" width="1440" height="780" tabindex="0" aria-label="3D registration. Arrow keys rotate; plus and minus zoom."></canvas>
+<div class="hud"><span>● Source</span> <span>● Target</span> <output id="error"></output></div>
+<div class="bar">
+<button id="play">▶ Play</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="home">Reset view</button>
+</div>
+</div>
+<p class="note">Drag to rotate · Scroll or pinch to zoom · Play cycles through the three poses. The default example uses downsampled fragments from <a href="https://3dmatch.cs.princeton.edu/">3DMatch</a>. Only the display is downsampled. Errors refer to the estimated pose before display rounding. Precomputed replay, not live inference.</p>
+<label id="loadcase">Local replay (.json) <input type="file" accept=".json" id="replay"></label>
+<p id="issue" role="alert"></p>
+<details><summary>Replay format</summary><p class="note">JSON fields: title, source, target, estimate, truth, re, te. Encode each point set as base64 little-endian signed 16-bit XYZ triples in millimeters. Poses are 4 × 4 source-to-target matrices in meters. Supply rotation error in degrees and translation error in meters.</p></details>
 </section>
 <section id="demo"><div class="label">02 / Interactive experiment</div>
 <h2>How strict is a successful registration?</h2>

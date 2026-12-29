@@ -64,5 +64,20 @@ aside{font-size:14px}
 .controls button{background:var(--blue);color:white}
 .plot{text-align:center;font-variant-numeric:tabular-nums}
 #curve{display:block;width:100%;font:14px Arial;fill:var(--gray);text-anchor:end}
+.stage{background:#0c1830;color:white;border-radius:20px;padding:16px;overflow:hidden}
+.stage .bar,.hud{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}
+.stage button{font:600 15px Arial;border:1px solid #486084;border-radius:22px;background:#182b4a;color:#f4f8ff;cursor:pointer;padding:10px 16px}
+.stage button[aria-pressed=true],.stage button:hover{color:#102347;background:#e8f1ff}
+#cloud{touch-action:none;cursor:grab}
+#cloud:active{cursor:grabbing}
+.hud{font:14px monospace;margin:0 0 18px;gap:15px}
+.hud span:first-child{color:#69ccff}
+.hud span:nth-child(2){color:#ff9854}
+#loadcase{justify-content:start;flex-wrap:wrap}
+#loadcase input{min-width:220px}
+@media(max-width:600px){.stage{padding:10px}.stage button{font-size:13px;padding:9px}.stage .bar{gap:4px}.hud{font-size:12px}}
+#viewer:not(.loaded) .stage,#viewer:not(.loaded) .stage+p{display:none}
+#viewer details{margin-top:14px}
+nav{flex-wrap:wrap}
 p strong{font:inherit;font-weight:bold;letter-spacing:0}
 @media(max-width:720px){header{flex-wrap:wrap;gap:14px}.panel{grid-template-columns:1fr;gap:20px}.controls{gap:14px}nav{gap:14px}.plot span{display:block}}
