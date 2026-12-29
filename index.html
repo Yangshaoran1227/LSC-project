@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LSCℓ1: Robust Point Cloud Registration via Selective Second-Order Compatibility and Sparse Spectral Consensus</title>
+<meta name="description" content="RR512-Exact estimates a rigid pose from tentative 3D correspondences. Explore its seed selection, CUDA implementation and results on six benchmark splits.">
+<link rel="stylesheet" href="style.css">
+<script defer src="project.js"></script>
+</head>
+<body>
+<header><a class="brand" href="#top"><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><path d="M18 4 3 31h30Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="5" r="5"/><circle cx="5" cy="30" r="5"/><circle cx="32" cy="30" r="5"/><circle cx="25" cy="18" r="5" fill="coral"/></svg>RR512-Exact</a>
+<nav><a href="#demo">Demo</a><a href="#method">Method</a><a href="#results">Results</a><a href="#run">Run</a></nav></header>
+<main id="top">
+<section class="hero">
+<div><div class="label">3D registration &nbsp; / &nbsp; C++ &amp; CUDA</div>
+<h1>LSC<sub>ℓ1</sub><span class="subtitle">Robust Point Cloud Registration via Selective Second-Order Compatibility and Sparse Spectral Consensus</span></h1>
+<p>RR512-Exact is our CUDA implementation of LSC<sub>ℓ1</sub>. It scores up to 512 seed proposals against all tentative matches without building the full second-order graph.</p>
+<div class="links"><button disabled title="Not yet available">arXiv</button><button disabled title="Not yet available">Paper</button><a id="code" href="https://github.com/Yangshaoran1227/LSC"><svg width="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 6-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/></svg>Code ↗</a></div><p class="note">Code access is currently restricted. <a href="#demo">Explore the results ↓</a></p></div>
+<figure><div class="legend"><span>Source</span><span>Target</span></div>
+<canvas id="scene" width="1250" height="880" role="img" aria-label="Synthetic room shown as two point clouds with adjustable relative pose"></canvas>
+<label for="pose">Initial<input type="range" id="pose" min="0" max="100" value="25" aria-label="Alignment percentage">Aligned</label>
+<figcaption>Drag to align · Synthetic illustration, not a benchmark prediction</figcaption></figure>
+</section>
+<section id="method"><div class="label">01 / Method</div>
+<h2>Which matches deserve a second look?</h2>
+<p>Each node represents a tentative correspondence. Two nodes are compatible if their source and target distances agree. A triangle gives stronger evidence: each of its three edges must be compatible.</p>
+<div class="steps">
+<article><strong>512</strong><h3>Spatial proposals</h3>Rank nodes by normalized first-order degree. Build conflict bitsets in parallel, then greedily suppress nearby source points in priority order.</article>
+<article><strong>128</strong><h3>Triangle reranking</h3>Compute second-order rows only for these centers. Keep up to 128 seeds and solve a local sparse graph matching problem around each one.</article>
+<article><strong>32</strong><h3>Pose verification</h3>Refine transforms at two scales, rank and deduplicate them, then verify up to 32 poses using geometry from the matched endpoints.</article>
+</div>
+<aside><code>C₂[A, :] = C[A, :] ⊙ (C[A, :] C)</code><p>For N matches and M ≤ 512 proposals, the main graph product costs O(MN²) instead of O(N³). Storage remains O(N²). A center missed during proposal cannot return in the reranking step.</p></aside>
+</section>
+<section id="demo"><div class="label">02 / Interactive experiment</div>
+<h2>How strict is a successful registration?</h2>
+<p>Explore RR512-Exact results across 13,022 pairs. Choose a split and change the error limits. A pose must pass both tests.</p>
+<div class="panel">
+<div class="controls">
+<select id="split" aria-label="Evaluation split"></select>
+<label>Rotation ≤ <output id="deg"></output><input type="range" id="rotation" min="1" max="20" value="15"></label>
+<label>Translation ≤ <output id="cm"></output><input type="range" id="translation" min="1" max="20" value="10"></label>
+<button id="restore">Reset to benchmark limits</button>
+</div>
+<div class="plot">
+<div aria-live="polite"><strong id="rr"></strong> <span id="count"></span></div>
+<svg id="curve" viewBox="0 0 500 200" role="img" aria-label="Recall versus translation limit at selected rotation limit"></svg>
+<div class="note">Translation limit (cm) · Orange dot: selected limit</div>
+</div></div>
+<p class="note">Computed from aggregate error counts, not live GPU inference. The rotation limit is fixed along each curve. Changing a threshold changes how predictions are evaluated, not how they are estimated.</p></section>
+<section id="results"><div class="label">03 / Results</div><h2>RR512-Exact vs. RR512</h2>
+<p>All non-timing outputs agreed on 13,022 paired inputs. A separate 200-pair timing study measured a mean of <strong>3.971 ms</strong> vs. 4.503 ms (−11.82%), and P95 of 5.895 vs. 6.788 ms. Exact refers to spatial suppression, not full double precision.</p>
+<h3>Six evaluation splits · 7,916 pairs</h3>
+<p>Accuracy is shared by RR512 and RR512-Exact. Split timings below refer to the original RR512 (RTX 3090). Each row uses precomputed correspondences. Recall counts all pairs; rotation and translation errors average only successful registrations.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Six benchmark splits">
+<table><thead><tr><th>Benchmark</th><th>Descriptor</th><th>Success</th><th>RR (%) ↑</th><th>RE (°) ↓</th><th>TE (cm) ↓</th><th>RR512 mean (ms) ↓</th><th>RR512 P95 (ms) ↓</th></tr></thead>
+<tbody>
+<tr><th>3DMatch</th><td>FPFH</td><td>1438/1623</td><td>88.60</td><td>1.993</td><td>6.554</td><td>4.237</td><td>6.335</td></tr>
+<tr><th>3DMatch</th><td>FCGF</td><td>1525/1623</td><td>93.96</td><td>1.849</td><td>6.179</td><td>3.827</td><td>5.508</td></tr>
+<tr><th>3DLoMatch</th><td>FPFH</td><td>797/1781</td><td>44.75</td><td>3.665</td><td>9.927</td><td>4.130</td><td>6.255</td></tr>
+<tr><th>3DLoMatch</th><td>FCGF</td><td>1121/1781</td><td>62.94</td><td>3.513</td><td>10.116</td><td>3.790</td><td>5.567</td></tr>
+<tr><th>KITTI-10m</th><td>FPFH</td><td>552/554</td><td>99.64</td><td>0.358</td><td>7.567</td><td>4.493</td><td>4.590</td></tr>
+<tr><th>KITTI-10m</th><td>FCGF</td><td>543/554</td><td>98.01</td><td>0.220</td><td>15.712</td><td>4.404</td><td>4.531</td></tr>
+</tbody></table></div>
+<p class="note">Success: RE ≤ 15° and TE ≤ 30 cm indoors; RE ≤ 5° and TE ≤ 60 cm for KITTI-10m. Host-to-pose timings exclude file I/O, descriptor extraction and matching. These benchmarks were used during development.</p></section>
+<section id="run"><div class="label">04 / Code</div><h2>Run RR512-Exact</h2>
+<p>Build from the repository root with CUDA, CMake and NumPy. This example targets SM 86 and runs a synthetic pair with 40% outliers.</p>
+<pre><code>python -m pip install -r requirements.txt
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DRR512_ARCH=86
+cmake --build build --parallel 2
+python -m rr512</code></pre>
+<a id="repo" href="https://github.com/Yangshaoran1227/LSC#benchmark-evaluation">Repository and evaluation instructions ↗</a></section></main>
+<footer>RR512-Exact · Rigid registration <a href="#top">Back to top ↑</a></footer>
+</body></html>
